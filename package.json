@@ -1,0 +1,37 @@
+{
+  "name": "hola",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@11.21.3",
+  "scripts": {
+    "start": "ng serve --port 4201",
+    "build": "ng build && node tools/offline-list.mjs && ngsw-config dist/hola/browser ngsw-config.json /",
+    "preview": "node tools/preview.mjs",
+    "test": "ng test",
+    "smoke": "node tools/smoke.mjs",
+    "format": "prettier --write src tools"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/router": "22.3.4",
+    "@angular/service-worker": "22.3.4",
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "rxjs": "~7.8.0",
+    "ts-fsrs": "6.0.1",
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "fake-indexeddb": "^6.2.0",
+    "jsdom": "^31.0.0",
+    "playwright-core": "^1.58.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.0"
+  }
+}

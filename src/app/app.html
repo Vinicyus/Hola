@@ -1,0 +1,51 @@
+@if (router.url !== '/practice') {
+  <header>
+    <div class="bar">
+      <a class="brand" routerLink="/" aria-label="Hola home"
+        ><img width="38" height="38" alt="" src="hola.svg" />Hola<span>.</span></a
+      >
+      <nav aria-label="Main">
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          ><app-icon name="practice" />Practice</a
+        >
+        <a routerLink="/progress" routerLinkActive="active" ariaCurrentWhenActive="page"
+          ><app-icon name="chart" />Progress</a
+        >
+      </nav>
+      <div class="tools">
+        <a
+          routerLink="/progress"
+          class="streak"
+          title="Practice streak"
+          [attr.aria-label]="store.streak() + ' day streak'"
+          ><app-icon name="fire" />{{ store.streak() }}
+          <span>{{ store.streak() === 1 ? 'day' : 'days' }}</span></a
+        >
+        <a
+          routerLink="/settings"
+          routerLinkActive="selected"
+          aria-label="Settings and backups"
+          title="Settings and backups"
+          ><app-icon name="gear"
+        /></a>
+      </div>
+    </div>
+  </header>
+}
+<main>
+  @if (store.warning()) {
+    <p role="alert" class="warning">{{ store.warning() }}</p>
+  }
+  @if (store.ready()) {
+    <router-outlet />
+  } @else if (!store.warning()) {
+    <p role="status">Opening Hola…</p>
+  }
+</main>
+@if (router.url !== '/practice' && offline()) {
+  <footer><app-icon name="cloud" />{{ offline() }}</footer>
+}

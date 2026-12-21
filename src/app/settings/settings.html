@@ -1,0 +1,122 @@
+<div class="narrow stack">
+  <h1>Settings</h1>
+  <section class="panel stack">
+    <h2>Practice</h2>
+    <label class="preference">
+      <span
+        ><strong>Words per round</strong>
+        <small
+          >Choose 1–{{ maxRoundSize }} for new rounds. If fewer words are available, you’ll practice
+          those.</small
+        >
+      </span>
+      <input
+        #size
+        type="number"
+        inputmode="numeric"
+        min="1"
+        [max]="maxRoundSize"
+        aria-label="Words per round"
+        [value]="store.settings().roundSize"
+        [disabled]="store.busy()"
+        (change)="changeSize(size)"
+        (keydown.enter)="size.blur()"
+      />
+    </label>
+    @if (sizeMessage()) {
+      <small role="alert" class="danger">{{ sizeMessage() }}</small>
+    }
+    @for (option of options; track option.key) {
+      <label class="preference">
+        <span
+          ><strong>{{ option.title }}</strong
+          ><small>{{ option.info }}</small></span
+        >
+        <input
+          type="checkbox"
+          role="switch"
+          [attr.aria-label]="option.title"
+          [checked]="store.settings()[option.key]"
+          [disabled]="store.busy()"
+          (change)="toggle(option.key)"
+        />
+      </label>
+    }
+  </section>
+  <section class="panel stack">
+    <h2>Back up progress</h2>
+    <p>
+      Hola stores progress in this browser. Save a copy before switching devices or clearing site
+      data.
+    </p>
+    <strong
+      >{{ store.data().attempts.length }}
+      {{ store.data().attempts.length === 1 ? 'answer' : 'answers' }} ·
+      {{ count(store.data()) }} scheduled {{ count(store.data()) === 1 ? 'card' : 'cards' }}</strong
+    >
+    <button class="primary" [disabled]="store.busy()" (click)="download()">
+      <app-icon name="download" />Download JSON
+    </button>
+    <label class="secondary"
+      ><app-icon name="upload" />Restore backup<input
+        aria-label="Restore backup"
+        type="file"
+        accept=".json,application/json"
+        [disabled]="store.busy()"
+        (change)="preview(file)"
+        #file
+    /></label>
+    @if (pending(); as incoming) {
+      <div class="preview stack">
+        <h3>Replace progress?</h3>
+        <p>
+          Backup from {{ incoming.created | date: 'medium' }} ·
+          {{ incoming.progress.attempts.length }} answers · {{ count(incoming.progress) }} scheduled
+          cards
+        </p>
+        <p class="warning">
+          This replaces your progress and current session. Answers missing from this file ·
+          {{ missing(store.data(), incoming.progress) }}
+        </p>
+        <div class="row between">
+          <button class="secondary" [disabled]="store.busy()" (click)="pending.set(null)">
+            Cancel
+          </button>
+          <button class="primary danger" [disabled]="store.busy()" (click)="restore()">
+            Replace progress
+          </button>
+        </div>
+      </div>
+    }
+    @if (message()) {
+      <div class="notice" role="status">{{ message() }}</div>
+    }
+  </section>
+  <section class="panel stack">
+    <h2>Spaced repetition</h2>
+    <p>
+      Reviews use your words per round setting. Due words from all collections come first, followed
+      by up to five new words a day.
+    </p>
+    <p>
+      Hints, reveals and mistakes schedule another try. Free practice, collections and weakness
+      training leave review dates unchanged. Wait ten minutes after extra practice to review that
+      word.
+    </p>
+  </section>
+  <section class="panel stack">
+    <h2>Use Hola offline</h2>
+    <p>
+      On the production site, wait for “Ready offline” before disconnecting. Use your browser’s
+      Install or Add to Home Screen option where supported.
+    </p>
+  </section>
+  <p class="small">
+    Picture cues adapt
+    <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener"><u>Twemoji</u></a>
+    graphics by Twitter and other contributors under
+    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
+      ><u>CC BY 4.0</u></a
+    >.
+  </p>
+</div>

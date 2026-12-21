@@ -1,0 +1,68 @@
+<div class="narrow stack">
+  <h1>Progress</h1>
+  <section class="panel stack">
+    <h2>Today</h2>
+    <div class="grid">
+      <div>
+        <b>{{ store.streak() }}</b>Day streak
+      </div>
+      <div>
+        <b>{{ store.plan().due.length }}</b>Due now
+      </div>
+      <div>
+        <b>{{ todayNew() }} / 5</b>New in review
+      </div>
+      <div>
+        <b>{{ store.weak().length }}</b>Tricky words
+      </div>
+    </div>
+  </section>
+  <section class="panel stack">
+    <h2>Last 7 days</h2>
+    <p>Accuracy counts answers you got right without help.</p>
+    @for (row of [stats().review, stats().extra]; track $index) {
+      <div class="row between">
+        <strong>{{ $first ? 'Spaced repetition' : 'Extra practice' }}</strong><span
+          >{{ row.hits }} / {{ row.total }} · <b>{{ row.percent }}</b></span
+        >
+      </div>
+    }
+    <div class="row between small">
+      <span>Accent corrections · {{ stats().accent }}</span
+      ><span>Hints · {{ stats().hints }}</span
+      ><span>Reveals · {{ stats().reveals }}</span>
+    </div>
+  </section>
+  <section class="panel stack">
+    <h2>Collections</h2>
+    <p>{{ seen().size }} of {{ total }} unique words practiced. Shared words count once overall.</p>
+    @for (g of collections; track g.name) {
+      <div>
+        <div class="row between">
+          <strong>{{ g.name }}</strong><span>{{ count(g.ids) }} / {{ g.ids.length }}</span>
+        </div>
+        <progress [value]="count(g.ids)" [max]="g.ids.length" [attr.aria-label]="g.name"></progress>
+      </div>
+    }
+  </section>
+  <section class="panel stack">
+    <h2>Recent answers</h2>
+    <div>
+      @for (a of attempts().slice(-10).reverse(); track a.id) {
+        <div class="row between line">
+          <div>
+            <strong lang="es">{{ cards[a.cardId].accepted[0] }}</strong><small>{{
+              modes[a.mode]
+            }}</small>
+          </div>
+          <div class="right">
+            {{ label(a) }}<small>{{ a.time | date: 'MMM d, h:mm a' }}</small>
+          </div>
+        </div>
+      } @empty {
+        <p>Complete your first word to see it here.</p>
+      }
+    </div>
+    <a class="secondary" routerLink="/"><app-icon name="back" />Back to practice</a>
+  </section>
+</div>

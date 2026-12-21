@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [{
+    "name": "hola", "installMode": "prefetch",
+    "resources": { "files": ["/index.html", "/*.js", "!/*worker.js", "/*.css", "/media/*.woff2", "/audio/*.bin", "/audio/clips.json", "/*.png", "/*.svg", "/manifest.webmanifest", "/offline-files.json", "/dm-sans-LICENSE.txt"] }
+  }]
+}

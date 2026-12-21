@@ -1,0 +1,228 @@
+@if (active(); as session) {
+  <div class="notice row between paused">
+    <span
+      ><strong>{{ session.group ? groups[session.group].name : modes[session.mode] }}</strong> ·
+      {{ data().attempts.length - session.start }} of {{ session.limit }} answered</span
+    >
+    <button class="plain" (click)="resume()">Resume <app-icon name="arrow" /></button>
+  </div>
+}
+<section class="daily">
+  <div class="hero">
+    <div class="copy">
+      <div class="date eyebrow"><app-icon name="shuffle" />Mixed vocabulary</div>
+      <h1>Free practice</h1>
+      <div class="numbers" aria-live="polite">
+        @if (round()) {
+          {{ round() }} {{ round() === 1 ? 'word' : 'words' }} per round
+        } @else if (focus() !== 'seen') {
+          No words available
+        } @else {
+          No words seen yet
+        }
+      </div>
+      <button class="primary start" [disabled]="!available()" (click)="open('free', picker)">
+        Start practice <app-icon name="arrow" />
+      </button>
+    </div>
+    <svg class="deck" viewBox="0 0 430 300" aria-hidden="true">
+      <defs>
+        <path id="star" d="M0-16Q2-2 14 0Q2 2 0 16Q-2 2-14 0Q-2-2 0-16" />
+        <g id="card" stroke="#11362f" stroke-width="2.4">
+          <rect x="-72" y="-95" width="144" height="194" rx="17" fill="#103d34" />
+          <rect x="-72" y="-100" width="144" height="194" rx="17" />
+        </g>
+      </defs>
+      <path
+        d="M-45 244Q-2 218 42 231C106 252 96 290 68 274S69 212 131 213M330 89Q393 8 491 84"
+        fill="none"
+        stroke="#69ac93"
+        stroke-width="2.3"
+        stroke-linecap="round"
+        stroke-dasharray="6 9"
+      />
+      <g transform="translate(165 162) rotate(-19)">
+        <use href="#card" fill="#b2a1ea" />
+        <path d="M-54-74h67M-54-61h91" stroke="#7155aa" stroke-width="5" stroke-linecap="round" />
+      </g>
+      <g transform="translate(219 142) rotate(-3)">
+        <use href="#card" fill="#ff8b60" />
+        <path d="M-53-76h72M-53-63h54" stroke="#bf5337" stroke-width="5" stroke-linecap="round" />
+      </g>
+      <g transform="translate(268 158) rotate(13)">
+        <use href="#card" fill="#fffbed" />
+        <use href="#star" transform="translate(-48 -76) scale(.55)" fill="#175a49" />
+        <use href="#star" transform="translate(48 70) scale(.55)" fill="#175a49" />
+        <text
+          font-family="Georgia,serif"
+          font-size="126"
+          font-weight="bold"
+          text-anchor="middle"
+          x="0"
+          y="35"
+          fill="#104c41"
+        >
+          ñ
+        </text>
+        <path
+          d="M-31 51q27-9 65-3"
+          stroke="#f48450"
+          stroke-width="6"
+          stroke-linecap="round"
+          fill="none"
+        />
+      </g>
+      <g fill="#ffcf65">
+        <use href="#star" transform="translate(87 55) scale(1.45)" />
+        <use href="#star" transform="translate(61 76) scale(.6)" />
+        <use href="#star" transform="translate(377 216) scale(1.22)" />
+      </g>
+      <g fill="none" stroke="#b5e5b6" stroke-width="4.6" stroke-linecap="round">
+        <path d="M345 48l9-19m5 30 18-12m-7 26 14-2" />
+      </g>
+      <circle cx="52" cy="176" r="4.5" fill="#99cdb8" />
+      <circle cx="188" cy="263" r="3.5" fill="#99cdb8" />
+    </svg>
+  </div>
+  <div class="filters" role="group" aria-label="Free practice words">
+    @for (f of filters(); track f.key) {
+      <button [attr.aria-pressed]="focus() === f.key" (click)="focus.set(f.key)">
+        {{ f.title }} <span>{{ f.size }}</span>
+      </button>
+    }
+  </div>
+</section>
+@if (data().hidden?.length) {
+  <button class="plain hidden-link" (click)="hiddenList.showModal()">
+    Hidden words ({{ data().hidden?.length }})
+  </button>
+}
+<dialog #hiddenList aria-label="Hidden words">
+  <div class="stack">
+    <div class="row between">
+      <h2>Hidden words</h2>
+      <button class="plain" aria-label="Close" (click)="hiddenList.close()">
+        <app-icon name="close" />
+      </button>
+    </div>
+    <p>Hidden only from mixed Free practice. Collections and scheduled reviews stay unchanged.</p>
+    @for (id of data().hidden; track id) {
+      <div class="row between">
+        <div>
+          <strong>{{ cards[id].prompt.en }}</strong>
+          <p lang="es">{{ cards[id].accepted[0] }}</p>
+        </div>
+        <button class="secondary" (click)="restoreWord(id)">Restore</button>
+      </div>
+    } @empty {
+      <p>All words restored.</p>
+    }
+  </div>
+</dialog>
+<h2>More practice</h2>
+<div class="options">
+  <button class="panel" (click)="open('weak', picker)">
+    <span class="tile"><app-icon name="target" /></span>
+    <span
+      ><strong>Weakness training</strong
+      ><small>{{
+        store.weak().length ? store.weak().length + ' to revisit' : 'Focus on tricky words'
+      }}</small></span
+    >
+    <app-icon name="right" />
+  </button>
+  <button class="panel" (click)="open('review', picker)">
+    <span class="tile purple"><app-icon name="repeat" /></span>
+    <span
+      ><strong>Spaced repetition</strong
+      ><small>
+        @if (plan().ids.length) {
+          {{ plan().due.length }} due · {{ plan().fresh.length }} new
+        } @else {
+          All caught up
+        }
+      </small></span
+    >
+    <app-icon name="right" />
+  </button>
+</div>
+<h2>Collections</h2>
+<div class="topics">
+  @for (c of collections; track c.name) {
+    @let practiced = count(c.ids);
+    <button class="panel topic" (click)="open('free', picker, c)">
+      <span class="row between"
+        ><span class="badge"><app-icon [name]="iconFor(c)" /></span><app-icon name="right"
+      /></span>
+      <strong>{{ c.name }}</strong>
+      <small>{{ practiced }} / {{ c.ids.length }} seen</small>
+      <progress
+        [value]="practiced"
+        [max]="c.ids.length"
+        [attr.aria-label]="c.name + ' coverage'"
+      ></progress>
+    </button>
+  }
+</div>
+<dialog #picker aria-labelledby="picker-title">
+  <div class="stack">
+    <div class="row between">
+      <h2 id="picker-title">
+        {{ active() ? 'Paused session' : modal() === 'free' ? topic().name : modes[modal()] }}
+      </h2>
+      <button class="plain" (click)="picker.close()" aria-label="Close">
+        <app-icon name="close" />
+      </button>
+    </div>
+    @if (active()) {
+      <p>
+        Resume or end your current session before starting another. Completed answers are saved.
+      </p>
+      <button class="primary" (click)="picker.close(); resume()">Resume session</button>
+      <button class="secondary" (click)="store.end(); picker.close()">End current session</button>
+    } @else if (modal() === 'weak') {
+      <p>
+        Words you miss or need help with will appear here. Get them right without help on two or
+        three later days to clear them.
+      </p>
+      <button class="primary" (click)="picker.close()">Got it</button>
+    } @else if (modal() === 'review') {
+      <p>Due words from every collection come first. Learn up to five new words a day.</p>
+      @if (data().queued.length) {
+        <p>{{ data().queued.length }} queued for the next available new slots.</p>
+      }
+      @if (plan().ids.length) {
+        <strong>{{ plan().due.length }} due now · {{ plan().fresh.length }} new available</strong>
+        <button class="primary" (click)="picker.close(); start('review')">
+          Start review <app-icon name="arrow" />
+        </button>
+      } @else {
+        <strong>All caught up</strong>
+        @if (!plan().left) {
+          <p>More new words tomorrow. Free practice and collections are always open.</p>
+        }
+        @if (next()) {
+          <p>Next eligible card · {{ next() | date: 'MMM d, h:mm a' }}</p>
+        }
+        <button class="primary" (click)="picker.close()">Back to practice</button>
+      }
+    } @else {
+      <div class="levels" role="group" aria-label="Level">
+        @for (k of topic().keys; track k) {
+          <button [attr.aria-pressed]="level() === k" (click)="level.set(k)">
+            <span
+              >{{ groups[k].level
+              }}<small>{{ count(groups[k].ids) }} / {{ groups[k].ids.length }} seen</small></span
+            >
+            @if (level() === k) {
+              <app-icon name="circle" />
+            }
+          </button>
+        }
+      </div>
+      <button class="primary" (click)="picker.close(); start('free', level())">
+        Start collection <app-icon name="arrow" />
+      </button>
+    }
+  </div>
+</dialog>

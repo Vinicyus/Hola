@@ -1,0 +1,8 @@
+/.angular/
+/node_modules/
+/dist/
+/coverage/
+/tmp/
+/out-tsc/
+*.log
+.DS_Store

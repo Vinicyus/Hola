@@ -1,0 +1,214 @@
+@if (data().session; as s) {
+  @let done = data().attempts.slice(s.start);
+  <div class="round narrow">
+    @if (s.current; as id) {
+      @let card = cards[id];
+      @let entry = entries[card.entryId];
+      <div class="row between">
+        <a class="plain pause" routerLink="/" aria-label="Pause and return home"
+          ><app-icon name="back" /> Pause</a
+        >
+        <strong>{{ s.group ? groups[s.group].name : modes[s.mode] }}</strong>
+        <span class="small">{{ done.length + (s.feedback ? 0 : 1) }} / {{ s.limit }}</span>
+      </div>
+      <progress [max]="s.limit" [value]="done.length" aria-label="Answers completed"></progress>
+      <div class="panel question" [class.answered]="s.feedback">
+        <div class="prompt" id="prompt">
+          <div class="eyebrow">In Spanish</div>
+          <svg aria-hidden="true" class="cue" viewBox="0 0 160 96">
+            <use [attr.href]="'/cues.svg#' + id" />
+          </svg>
+          <h1>{{ card.prompt.en }}</h1>
+          <div class="clue">
+            @if (card.cue) {
+              <span>{{ card.cue.en }}</span>
+            }
+            {{ instruction(card, entry) }}
+          </div>
+        </div>
+        @if (!s.feedback) {
+          <form class="stack" (submit)="$event.preventDefault(); submit(answer.value)">
+            <input
+              type="text"
+              lang="es-ES"
+              placeholder="Type your answer"
+              aria-label="Spanish answer"
+              aria-describedby="prompt"
+              #answer
+              autocomplete="off"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              enterkeyhint="done"
+              (input)="typed.set(answer.value)"
+              (keydown)="ignoreRepeat($event)"
+            />
+            <div class="letters">
+              @for (letter of letters; track letter) {
+                <button
+                  type="button"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="insert(letter)"
+                >
+                  {{ letter }}
+                </button>
+              }
+            </div>
+            <button class="primary" [disabled]="!typed().trim()">
+              Check answer <app-icon name="arrow" />
+            </button>
+            <div class="row between aids">
+              @if (s.hinted) {
+                <span class="small" role="status"
+                  >Starts with <b lang="es">{{ first(card) }}</b></span
+                >
+              } @else {
+                <button type="button" class="plain" (click)="store.help(); answer.focus()">
+                  <app-icon name="hint" />Hint
+                </button>
+              }
+              <button type="button" class="plain" (click)="submit(null)">
+                <app-icon name="eye" />Reveal
+              </button>
+            </div>
+          </form>
+        } @else {
+          @let a = done[done.length - 1];
+          <section id="feedback" aria-live="polite" class="feedback">
+            <div class="result" [class.missed]="!unaided(a)">
+              <strong
+                ><app-icon
+                  [name]="unaided(a) ? 'circle' : a.outcome === 'revealed' ? 'eye' : 'hint'"
+                />{{ label(a) }}</strong
+              >
+              @if (typed() && (a.outcome !== 'correct' || card.accepted.length > 1)) {
+                <div class="typed">You typed “{{ typed() }}”</div>
+              }
+              @if (articleError(card)) {
+                <div>Include the matching definite article.</div>
+              }
+            </div>
+            <div class="spoken">
+              <h2 lang="es">{{ card.accepted[0] }}</h2>
+              <button
+                class="listen"
+                [class.playing]="audio.playing()"
+                (click)="audio.replay(id)"
+                aria-label="Replay pronunciation"
+                title="Replay pronunciation"
+              >
+                <app-icon name="speaker" />
+              </button>
+            </div>
+            @if (audio.unavailable()) {
+              <p class="small">Audio unavailable. Tap the speaker to retry.</p>
+            }
+            <p class="grammar">
+              @if (entry.gender) {
+                {{ entry.gender }}
+              }
+              {{ entry.partOfSpeech }}
+              @if (entry.plural) {
+                · {{ entry.article }} {{ entry.lemma }} /
+                {{ entry.gender === 'feminine' ? 'las' : 'los' }} {{ entry.plural }}
+              }
+            </p>
+            <div class="example">
+              <strong lang="es">{{ entry.example.es }}</strong>
+              <p>{{ entry.example.en }}</p>
+            </div>
+            @if (card.accepted.length > 1) {
+              <div class="variants">
+                <strong>Also accepted</strong>
+                @for (form of card.accepted.slice(1); track form) {
+                  <span lang="es">{{ form }}</span>
+                }
+              </div>
+            }
+            @if (recovery(); as r) {
+              <p class="recovery small">
+                @if (r.remaining) {
+                  {{ r.remaining }} more {{ r.remaining === 1 ? 'day' : 'days' }} of unaided recall
+                  to leave training.
+                  @if (r.practiced) {
+                    Try again tomorrow.
+                  }
+                } @else {
+                  This word has left weakness training.
+                }
+              </p>
+            }
+            @if (!data().scheduled[id]) {
+              @let queued = data().queued.includes(id);
+              <button class="plain" [disabled]="queued" (click)="store.queue(id)">
+                <app-icon [name]="queued ? 'check' : 'plus'" />{{
+                  queued ? 'Queued for review' : 'Add to Review'
+                }}
+              </button>
+            }
+          </section>
+          <button
+            class="primary wide"
+            #next
+            aria-describedby="feedback"
+            (keydown)="ignoreRepeat($event)"
+            (click)="advance()"
+          >
+            {{ done.length === s.limit ? 'See results' : 'Next' }}<app-icon name="arrow" />
+          </button>
+        }
+      </div>
+      @if (skipped()) {
+        <p class="small hidden-status" role="status">“{{ skipped() }}” hidden from Free practice</p>
+      }
+      <div class="row between">
+        @if (s.mode === 'free' && !s.group) {
+          @if (data().hidden?.includes(id)) {
+            <span class="small">Hidden from Free practice</span>
+          } @else {
+            <button class="plain end" (click)="hide()">Hide from Free practice</button>
+          }
+        }
+        <button class="plain end" (click)="confirm.showModal()">End session</button>
+      </div>
+      <dialog #confirm aria-label="End session">
+        <div class="stack">
+          <h2>End this session?</h2>
+          <p>
+            Completed answers are saved. Unanswered reviews stay due. To return to this card later,
+            choose Pause.
+          </p>
+          <button class="secondary" (click)="confirm.close()">Keep practicing</button>
+          <button class="primary" (click)="finish()">End session</button>
+        </div>
+      </dialog>
+    } @else {
+      <section class="panel stack">
+        <p class="eyebrow">
+          {{ s.group ? groups[s.group].name + ' · ' + groups[s.group].level : modes[s.mode] }}
+        </p>
+        <h1 #recap tabindex="-1">Session complete</h1>
+        <p>{{ done.filter(unaided).length }} of {{ done.length }} correct without help</p>
+        <div>
+          @for (a of done; track a.id) {
+            <div class="summary">
+              <div>
+                <strong lang="es">{{ cards[a.cardId].accepted[0] }}</strong>
+                <p class="small">{{ cards[a.cardId].prompt.en }}</p>
+              </div>
+              <small [class.retry]="!unaided(a)">{{ label(a) }}</small>
+            </div>
+          }
+        </div>
+        @if (repeatable()) {
+          <button class="primary" (click)="again()">
+            Another round <app-icon name="repeat" />
+          </button>
+        }
+        <button [class]="repeatable() ? 'secondary' : 'primary'" (click)="finish()">
+          Back to practice <app-icon name="arrow" />
+        </button>
+      </section>
+    }
+  </div>
+}
