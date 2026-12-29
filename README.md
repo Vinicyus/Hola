@@ -26,11 +26,13 @@ Start **Free practice** for an unlimited mix of up to 20 words per round by defa
 
 Type a word or short expression with the article requested. Press Enter to check and Enter again to advance. After grading, see the primary answer with its grammar, example and speaker button, then any other accepted translations. For “the mobile phone”, both “el móvil” and “el celular” work. Settings controls accent grading, sound effects and automatic pronunciation separately. Pronunciation works offline once the app says **Ready offline**.
 
-Choose **Hide from Free practice** to skip a word in mixed rounds. Use **Hidden words** on the home screen to restore it. Collections and both training modes are unaffected. Backups include this list.
+In Settings, turn on **Night mode** for a dark theme. The setting is saved with your progress.
 
-**Weakness training** prioritizes recent difficulty. A wrong answer, hint or reveal takes three later practice days with unaided correct answers to clear. A single accent correction takes two. Repeating a word today cannot erase today's miss.
+Choose **Hide word** at the top of a card to skip a word in mixed rounds. Use **Hidden words** on the home screen to restore it. Hidden cards stay available in collections only. Restoring one resumes its schedule and queue eligibility. Backups include this list.
 
-**Spaced repetition** reviews due cards across all topics and introduces up to five new cards per day. Use Add to Review during other practice to prioritize an unscheduled card. Pause to return later.
+**Weakness training** prioritizes recent difficulty and rotates through untrained weaknesses before repeating cards today. A wrong answer, hint or reveal takes three later practice days with unaided correct answers to clear. A single accent correction takes two. Repeating a word today cannot erase today's miss.
+
+**Spaced repetition** reviews due cards across all topics and introduces up to 10 new cards per day by default. Choose 0–100 in Settings → Spaced repetition → New words per day. Zero means due reviews only. Use Add to Review during other practice to prioritize an unscheduled card after a ten-minute wait. Due words come first, followed by queued, previously practiced and unseen words. Pause to return later.
 
 ## Protect your progress
 

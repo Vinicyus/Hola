@@ -103,7 +103,7 @@ try {
     await visible('1 / 20');
     assert.equal(await page.locator('.listen').count(), 0);
     await page.waitForFunction(() => document.querySelector('.cue use')?.getBBox().width > 0);
-    await click('Hide from Free practice');
+    await click('Hide word');
     await visible('1 / 19');
     await page.reload();
     await visible('1 / 19');
@@ -112,10 +112,18 @@ try {
     await click('Restore');
     await visible('All words restored.');
     await page.getByRole('dialog').getByLabel('Close').click();
+    await page.getByLabel('Settings and backups').click();
+    const daily = page.getByLabel('New words per day');
+    assert.equal(await daily.inputValue(), '10');
+    await daily.fill('5');
+    await daily.press('Enter');
+    await page.reload();
+    assert.equal(await daily.inputValue(), '5');
+    await click('Practice');
     await click('Spaced repetition');
     await click('Start review');
     await visible('the bag');
-    assert.equal(await button('Hide from Free practice').count(), 0);
+    assert.equal(await button('Hide word').count(), 0);
     await shot('cue');
     assert(await input.evaluate((el) => el === document.activeElement));
     await input.pressSequentially('  LA  BOLSA ');
@@ -171,11 +179,13 @@ try {
     await size.fill('13');
     await size.press('Enter');
     for (const toggle of await page.getByRole('switch').all()) await toggle.uncheck();
+    await page.getByRole('switch', { name: 'Night mode' }).check();
     await page.reload();
     await visible('Practice');
     await page.getByRole('switch').first().waitFor();
     assert.equal(await page.getByRole('switch', { checked: false }).count(), 3);
     assert.equal(await size.inputValue(), '13');
+    assert(await page.locator('html').evaluate((el) => el.classList.contains('night')));
     await shot('settings');
     await click('Practice');
     await click('Numbers');
@@ -192,7 +202,7 @@ try {
     };
     for (let i = 0; i < 6; i++) {
       await input.waitFor();
-      assert.equal(await button('Hide from Free practice').count(), 0);
+      assert.equal(await button('Hide word').count(), 0);
       await input.fill(numbers[await page.locator('h1').innerText()]);
       await click('Check answer');
       await visible('Correct');
@@ -217,6 +227,13 @@ try {
     await button(/^Unseen 989$/).click();
     await click('Start practice');
     await visible('1 / 13');
+    assert.equal(
+      await page
+        .locator('.letters button')
+        .first()
+        .evaluate((el) => getComputedStyle(el).backgroundColor),
+      'rgb(37, 69, 60)',
+    );
     await input.fill('ao');
     await input.evaluate((el) => el.setSelectionRange(1, 1));
     await click('ñ');
@@ -238,6 +255,8 @@ try {
       sounds: false,
       autoplay: false,
       roundSize: 13,
+      newPerDay: 5,
+      nightMode: true,
     });
     assert.equal(saved.progress.session.focus, 'new');
     assert.equal(saved.progress.queued.length, 1);

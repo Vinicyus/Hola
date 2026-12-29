@@ -2,7 +2,13 @@ import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Icon } from '../icon';
 import { Store } from '../storage/store';
-import { Progress, maxRoundSize, validRoundSize } from '../learning/practice';
+import {
+  maxNewPerDay,
+  validDailyLimit,
+  Progress,
+  maxRoundSize,
+  validRoundSize,
+} from '../learning/practice';
 import { backup, readBackup, missingAttempts } from '../storage/backup';
 
 @Component({
@@ -87,6 +93,7 @@ import { backup, readBackup, missingAttempts } from '../storage/backup';
 export class Settings {
   readonly store = inject(Store);
   readonly options = [
+    { key: 'nightMode', title: 'Night mode', info: 'Use darker colors throughout Hola.' },
     {
       key: 'checkAccents',
       title: 'Check accents',
@@ -99,6 +106,18 @@ export class Settings {
       info: 'Hear the Spanish answer after checking or revealing it. Replay is always available.',
     },
   ] as const;
+  readonly maxDaily = maxNewPerDay;
+  readonly dailyMessage = signal('');
+  changeDaily(input: HTMLInputElement) {
+    const newPerDay = input.valueAsNumber;
+    if (!validDailyLimit(newPerDay)) {
+      input.value = String(this.store.settings().newPerDay);
+      this.dailyMessage.set('Enter a whole number from 0 to 100.');
+      return;
+    }
+    this.dailyMessage.set('');
+    this.store.update({ ...this.store.data(), settings: { ...this.store.settings(), newPerDay } });
+  }
   readonly maxRoundSize = maxRoundSize;
   readonly sizeMessage = signal('');
   changeSize(input: HTMLInputElement) {

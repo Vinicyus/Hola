@@ -5,7 +5,14 @@ import { schedule } from './schedule';
 
 export type Mode = 'review' | 'weak' | 'free';
 export type Focus = 'all' | 'new' | 'seen';
-export const defaults = { checkAccents: true, sounds: true, autoplay: true, roundSize: 20 };
+export const defaults = {
+  checkAccents: true,
+  sounds: true,
+  autoplay: true,
+  roundSize: 20,
+  newPerDay: 10,
+  nightMode: false,
+};
 export const maxRoundSize = 100;
 export function validRoundSize(size: number) {
   return Number.isInteger(size) && size >= 1 && size <= maxRoundSize;
@@ -32,7 +39,11 @@ export type Session = {
 };
 export type Progress = {
   hidden?: string[];
-  settings?: Omit<Preferences, 'roundSize'> & { roundSize?: number };
+  settings?: Omit<Preferences, 'roundSize' | 'nightMode' | 'newPerDay'> & {
+    roundSize?: number;
+    newPerDay?: number;
+    nightMode?: boolean;
+  };
   source: Group;
   queued: string[];
   cooldown: Record<string, number>;
@@ -52,7 +63,11 @@ export function localDay(time: number) {
   const d = new Date(time);
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
 }
-export const dailyLimit = 5;
+export const maxNewPerDay = 100;
+export function validDailyLimit(n: number) {
+  return Number.isInteger(n) && n >= 0 && n <= maxNewPerDay;
+}
+
 export function roundSize(p: Progress) {
   return p.settings?.roundSize ?? defaults.roundSize;
 }
@@ -69,18 +84,29 @@ export function reviewPlan(
 ) {
   const available = (id: string) => !exclude.includes(id) && (p.cooldown[id] ?? 0) <= now;
   const dueAt = (id: string) => p.scheduled[id].dueAt.getTime();
-  const scheduled = Object.keys(p.scheduled);
+  const hidden = new Set(p.hidden);
+  const scheduled = Object.keys(p.scheduled).filter((id) => !hidden.has(id));
   const due = scheduled
     .filter((id) => available(id) && dueAt(id) <= now)
     .sort((a, b) => dueAt(a) - dueAt(b) || a.localeCompare(b));
-  const left = Math.max(0, dailyLimit - introduced(p, day));
-  const pool = [...new Set([...p.queued, ...reviewOrder])].filter((id) => !p.scheduled[id]);
+  const dailyLimit = p.settings?.newPerDay ?? defaults.newPerDay;
+  const used = introduced(p, day);
+  const left = Math.max(0, dailyLimit - used);
+  const queued = p.queued.filter((id) => !hidden.has(id));
+  const seen = new Set(p.attempts.map((a) => a.cardId));
+  const pool = [...new Set([...queued, ...seen, ...reviewOrder])].filter(
+    (id) => !p.scheduled[id] && !hidden.has(id),
+  );
   const fresh = pool.filter(available).slice(0, left);
   const upcoming = [
     ...scheduled.map((id) => Math.max(dueAt(id), p.cooldown[id] ?? 0)),
     ...(left ? pool.map((id) => p.cooldown[id] ?? 0) : []),
   ].filter((t) => t > now);
   return {
+    used,
+    dailyLimit,
+    queued,
+    scheduledCount: scheduled.length,
     due,
     fresh,
     left,
@@ -133,6 +159,27 @@ export function weakest(attempts: Attempt[]) {
     .map((c) => c.id);
 }
 
+// Rotate by completed weakness attempts, keeping severity order within each pass.
+export function weaknessPool(p: Progress, now: number, day: number) {
+  const hidden = new Set(p.hidden);
+  const ranked = weakest(p.attempts).filter((id) => !hidden.has(id));
+  const today = new Map<string, { count: number; until: number }>();
+  for (const a of p.attempts) {
+    if (a.mode !== 'weak' || a.day !== day) continue;
+    today.set(a.cardId, {
+      count: (today.get(a.cardId)?.count ?? 0) + 1,
+      until: penalty(a) === 0 ? a.time + hold : 0,
+    });
+  }
+  const pending = ranked.filter((id) => !today.has(id));
+  if (pending.length) return pending;
+  const ready = ranked.filter((id) => (today.get(id)?.until ?? 0) <= now);
+  return (ready.length ? ready : ranked).sort(
+    (a, b) =>
+      today.get(a)!.count - today.get(b)!.count || today.get(a)!.until - today.get(b)!.until,
+  );
+}
+
 export function freePool(p: Progress, group: Group | undefined, focus: Focus) {
   const seen = new Set(p.attempts.map((a) => a.cardId));
   const hidden = new Set(group ? [] : p.hidden);
@@ -177,8 +224,10 @@ export function begin(
     mode === 'review'
       ? reviewPlan(p, now, day).ids
       : mode === 'weak'
-        ? weakest(p.attempts).slice(0, roundSize(p))
-        : [...new Set(free)].slice(0, roundSize(p));
+        ? weaknessPool(p, now, day).slice(0, roundSize(p))
+        : [...new Set(free)]
+            .filter((id) => group || !p.hidden?.includes(id))
+            .slice(0, roundSize(p));
   if (!ids.length) return p;
   return {
     ...p,
@@ -240,7 +289,9 @@ export function submit(
   };
 }
 export function enqueue(p: Progress, id: string): Progress {
-  return p.scheduled[id] || p.queued.includes(id) ? p : { ...p, queued: [...p.queued, id] };
+  return p.hidden?.includes(id) || p.scheduled[id] || p.queued.includes(id)
+    ? p
+    : { ...p, queued: [...p.queued, id] };
 }
 export function advance(p: Progress, time: number, day: number): Progress {
   const s = p.session;

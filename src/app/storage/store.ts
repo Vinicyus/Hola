@@ -17,7 +17,7 @@ import {
   reviewPlan,
   streak,
   submit,
-  weakest,
+  weaknessPool,
 } from '../learning/practice';
 import { createScheduler } from '../learning/schedule';
 import { load, openDatabase, write } from './database';
@@ -31,7 +31,7 @@ export class Store {
   readonly now = signal(Date.now());
   readonly today = computed(() => localDay(this.now()));
   readonly plan = computed(() => reviewPlan(this.data(), this.now(), this.today()));
-  readonly weak = computed(() => weakest(this.data().attempts));
+  readonly weak = computed(() => weaknessPool(this.data(), this.now(), this.today()));
   readonly streak = computed(() => streak(this.data().attempts, this.today()));
   readonly warning = signal('');
   readonly ready = signal(false);

@@ -10,9 +10,11 @@
   background: #f5f8f2;
   border-radius: 23px;
 }
-.answered .cue {
-  width: 104px;
-  height: 62px;
+.hide {
+  font-size: 0.86rem;
+  min-height: 36px;
+  background: var(--soft);
+  padding: 8px 10px;
 }
 .hidden-status {
   text-align: center;
@@ -97,7 +99,7 @@ input:focus {
   font-size: 1.15rem;
   min-height: 43px;
   border-radius: 9px;
-  background: #f2f5f1;
+  background: var(--inset, #f2f5f1);
   border: 1px solid var(--line);
   font-weight: 650;
 }

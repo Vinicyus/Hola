@@ -115,7 +115,7 @@ h1 {
 }
 .options button > app-icon {
   margin-left: auto;
-  color: #537169;
+  color: var(--muted);
   width: 19px;
 }
 @media (max-width: 365px) {
@@ -238,20 +238,20 @@ h1 {
 }
 .filters button span {
   font-size: 0.8em;
-  background: #edf1ed;
+  background: var(--inset, #edf1ed);
   padding: 2px 6px;
   border-radius: 7px;
 }
 .filters button:hover,
 .levels button:hover {
-  background: #f6f9f6;
+  background: var(--inset, #f6f9f6);
 }
 button[aria-pressed='true'] {
   background: var(--soft);
   color: var(--pine);
 }
 .filters button[aria-pressed='true'] span {
-  background: #cce6d7;
+  background: var(--counter, #cce6d7);
 }
 .topics {
   gap: 12px;

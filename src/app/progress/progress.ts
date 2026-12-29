@@ -29,7 +29,7 @@ function accuracy(attempts: Attempt[]) {
       }
       .grid div {
         padding: 12px;
-        background: #f3f7f2;
+        background: var(--inset, #f3f7f2);
         border-radius: 14px;
       }
       .grid b {

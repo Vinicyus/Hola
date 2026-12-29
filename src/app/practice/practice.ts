@@ -90,7 +90,10 @@ export class Practice implements OnDestroy {
       () => {
         const field = this.input() ?? this.next() ?? this.title();
         field?.nativeElement.focus({ preventScroll: true });
-        window.scrollTo(0, 0);
+        const anchor = document.querySelector(this.next() ? '#feedback' : '#prompt');
+        if (anchor && anchor.getBoundingClientRect().top < 0) {
+          anchor.scrollIntoView({ block: 'start' });
+        }
       },
       { injector: this.injector },
     );

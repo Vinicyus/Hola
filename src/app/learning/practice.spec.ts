@@ -26,6 +26,7 @@ import {
   streak,
   submit,
   weakest,
+  weaknessPool,
   weaknessDays,
   defaults,
 } from './practice';
@@ -103,7 +104,7 @@ describe('scheduled recall', () => {
     expect(begin(custom, 'free', time, day, allIds).session?.extra).toEqual(allIds.slice(0, 37));
     expect(begin(custom, 'free', time, day, groups.verbs.ids, 'verbs').session?.limit).toBe(37);
     expect(begin(custom, 'free', time, day, ['c001', 'c001', 'c002']).session?.limit).toBe(2);
-    expect(begin(custom, 'review', time, day).session?.limit).toBe(5);
+    expect(begin(custom, 'review', time, day).session?.limit).toBe(10);
     const attempts = allIds.slice(0, 45).map((cardId, i): Attempt => ({
       id: String(i),
       cardId,
@@ -116,7 +117,7 @@ describe('scheduled recall', () => {
     }));
     expect(begin({ ...custom, attempts }, 'weak', time, day).session?.limit).toBe(37);
   });
-  it('hides only from mixed practice, skips without grading and preserves scheduled eligibility', () => {
+  it('hides from mixed practice and queued reviews, preserves collection eligibility', () => {
     const p = hideCurrent(
       begin(enqueue(emptyProgress(), 'c049'), 'free', time, day, ['c049', 'c045']),
     );
@@ -126,7 +127,8 @@ describe('scheduled recall', () => {
     expect(freePool(p, undefined, 'new')).not.toContain('c049');
     expect(freePool(p, undefined, 'all')).not.toContain('c049');
     expect(freePool(p, 'foodAdvanced', 'all')).toContain('c049');
-    expect(reviewPlan(p, time, day).ids[0]).toBe('c049');
+    expect(reviewPlan(p, time, day).ids).not.toContain('c049');
+    expect(reviewPlan({ ...p, hidden: [] }, time, day).ids[0]).toBe('c049');
     expect(hideCurrent(p).session).toBeNull();
     const topic = begin(emptyProgress(), 'free', time, day, ['c049'], 'foodAdvanced');
     expect(hideCurrent(topic)).toBe(topic);
@@ -145,14 +147,20 @@ describe('scheduled recall', () => {
     const p = hint(begin(emptyProgress(), 'review', time, day), time);
     const ended = { ...p, session: null };
     expect(reviewPlan(ended, time, day).ids).not.toContain(p.session!.current);
-    expect(reviewPlan(ended, time, day).left).toBe(5);
+    expect(reviewPlan(ended, time, day).left).toBe(10);
     expect(reviewPlan(ended, time + hold, day).ids[0]).toBe(p.session!.current);
   });
   it('mixes topics for spaced repetition independently of the last collection', () => {
     const p = { ...emptyProgress(), source: 'advanced' as const };
-    expect(reviewPlan(p, time, day).fresh).toEqual(['c002', 'c027', 'c010', 'c008', 'c061']);
+    expect(reviewPlan(p, time, day).fresh.slice(0, 5)).toEqual([
+      'c002',
+      'c027',
+      'c010',
+      'c008',
+      'c061',
+    ]);
     expect(reviewPlan(p, time, day).fresh).toEqual(reviewPlan(emptyProgress(), time, day).fresh);
-    expect(reviewPlan(p, time, day).left).toBe(5);
+    expect(reviewPlan(p, time, day).left).toBe(10);
   });
   it('can ignore acute accents without folding ñ, ü or giving credit for hints', () => {
     expect(evaluate('la estacion', ['la estación'], false)).toBe('correct');
@@ -185,7 +193,9 @@ describe('scheduled recall', () => {
     expect(advance(p, time + hold, day).session?.current).not.toBe(id);
   });
   it('limits new introductions across sessions and retains unfinished due work across collections', () => {
-    let p = emptyProgress();
+    let p = { ...emptyProgress(), settings: { ...defaults, newPerDay: 5 } } as ReturnType<
+      typeof emptyProgress
+    >;
     for (let i = 0; i < 12; i++) {
       const d = Math.floor(i / 5),
         now = time + d * 86400000;
@@ -211,8 +221,8 @@ describe('scheduled recall', () => {
     p = { ...p, settings: defaults };
     const plan = reviewPlan(p, later, day + 10);
     expect(plan.due).toHaveLength(2);
-    expect(plan.ids).toEqual([...plan.due, ...reviewOrder.slice(12, 17)]);
-    expect(plan.left).toBe(5);
+    expect(plan.ids).toEqual([...plan.due, ...reviewOrder.slice(12, 22)]);
+    expect(plan.left).toBe(10);
   });
   it('does not change due times, counts or mastery during extra practice', () => {
     let p = submit(begin(emptyProgress(), 'review', time, day), engine, null, time, day, 'a');
@@ -222,7 +232,7 @@ describe('scheduled recall', () => {
     expect(p.scheduled).toBe(scheduled);
     expect(reviewPlan(p, time + hold, day).due).toEqual([]);
     expect(reviewPlan(p, time + hold + 5000, day).due).toEqual(['c002']);
-    expect(reviewPlan(p, time + hold + 5000, day).left).toBe(4);
+    expect(reviewPlan(p, time + hold + 5000, day).left).toBe(9);
   });
   it('queues once and waits after extra exposure before first review', () => {
     let p = submit(
@@ -241,6 +251,65 @@ describe('scheduled recall', () => {
     p = begin({ ...p, session: null }, 'review', time + hold, day);
     expect(p.session?.current).toBe('c040');
     expect(submit(p, engine, null, time + hold, day, 'g').queued).toEqual([]);
+  });
+  it('pauses hidden due cards and allows due-only review after restoring', () => {
+    const graded = submit(
+      begin(emptyProgress(), 'review', time, day),
+      engine,
+      null,
+      time,
+      day,
+      'new',
+    );
+    const p = { ...graded, session: null, settings: { ...defaults, newPerDay: 0 } };
+    expect(reviewPlan(p, time + hold, day).ids).toEqual(['c002']);
+    const hidden = { ...p, hidden: ['c002'] };
+    expect(reviewPlan(hidden, time + hold, day).ids).toEqual([]);
+    expect(weaknessPool(hidden, time, day)).toEqual([]);
+    expect(weaknessPool(p, time, day)).toEqual(['c002']);
+  });
+  it('rotates weak cards, retries misses sooner and allows a complete second pass', () => {
+    const ids = ['c001', 'c002', 'c003'];
+    const attempts = ids.map((cardId, i): Attempt => ({
+      cardId,
+      time: time - i,
+      id: String(i),
+      day,
+      mode: 'free',
+      outcome: 'incorrect',
+      hinted: false,
+      log: null,
+    }));
+    const p = { ...emptyProgress(), attempts };
+    const grade = (cardId: string, ok: boolean): Attempt => ({
+      ...attempts[0],
+      mode: 'weak',
+      cardId,
+      time,
+      outcome: ok ? 'correct' : 'incorrect',
+    });
+    attempts.push(grade('c001', true), grade('c002', false));
+    expect(weaknessPool(p, time, day)).toEqual(['c003']);
+    attempts.push(grade('c003', true));
+    expect(weaknessPool(p, time, day)).toEqual(['c002']);
+    expect(weaknessPool(p, time + hold, day)).toHaveLength(3);
+    attempts.push(grade('c002', true));
+    expect(weaknessPool(p, time, day)).toHaveLength(3);
+  });
+  it('selects queued, then seen, then unseen cards', () => {
+    const p = submit(
+      begin(emptyProgress(), 'free', time, day, ['c901']),
+      engine,
+      null,
+      time,
+      day,
+      'seen',
+    );
+    expect(reviewPlan(enqueue(p, 'c900'), time + hold, day).fresh.slice(0, 3)).toEqual([
+      'c900',
+      'c901',
+      'c002',
+    ]);
   });
   it('uses local midnight for quotas', () => {
     expect(localDay(+new Date(2026, 2, 2, 0)) - localDay(+new Date(2026, 2, 1, 23, 59))).toBe(1);

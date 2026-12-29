@@ -22,6 +22,39 @@ beforeAll(async () => {
   );
 });
 describe('persistence', () => {
+  it('removes pending hidden cards from restored mixed rounds while retaining feedback', () => {
+    const initial = begin(emptyProgress(), 'free', time, day, ['c049', 'c005', 'c002']);
+    const hidden = ['c049', 'c005'];
+    const restored = readBackup(backup({ ...initial, hidden }), engine).progress;
+    expect(restored.session?.extra).toEqual(['c002']);
+    expect(restored.session?.current).toBe('c002');
+    const graded = submit(initial, engine, null, time, day, 'graded');
+    const saved = readBackup(backup({ ...graded, hidden }), engine).progress;
+    expect(saved.session?.extra).toEqual(['c049', 'c002']);
+    expect(saved.session?.feedback).toBe(true);
+    expect(saved.attempts).toEqual(graded.attempts);
+  });
+  it('restores a day with more than five introductions after lowering the limit', () => {
+    let state: Progress = {
+      ...emptyProgress(),
+      settings: { checkAccents: true, sounds: true, autoplay: true, newPerDay: 7 },
+    };
+    for (let i = 0; i < 7; i++) {
+      state = submit(
+        begin({ ...state, session: null }, 'review', time, day),
+        engine,
+        null,
+        time,
+        day,
+        String(i),
+      );
+    }
+    state.settings = { ...state.settings!, newPerDay: 0 };
+    expect(readBackup(backup(state), engine).progress).toEqual(state);
+    expect(() =>
+      readBackup(backup({ ...state, settings: { ...state.settings!, newPerDay: 101 } }), engine),
+    ).toThrow();
+  });
   it('preserves hidden cards, rejects duplicate or invalid IDs and accepts old backups', () => {
     expect(readBackup(backup(p), engine).progress.hidden).toBeUndefined();
     expect(readBackup(backup({ ...p, hidden: ['c049'] }), engine).progress.hidden).toEqual([

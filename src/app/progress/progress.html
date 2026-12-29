@@ -10,7 +10,8 @@
         <b>{{ store.plan().due.length }}</b>Due now
       </div>
       <div>
-        <b>{{ todayNew() }} / 5</b>New in review
+        <b>{{ todayNew() }} / {{ store.settings().newPerDay }}</b
+        >New in review
       </div>
       <div>
         <b>{{ store.weak().length }}</b>Tricky words

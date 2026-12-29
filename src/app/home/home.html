@@ -92,11 +92,9 @@
     }
   </div>
 </section>
-@if (data().hidden?.length) {
-  <button class="plain hidden-link" (click)="hiddenList.showModal()">
-    Hidden words ({{ data().hidden?.length }})
-  </button>
-}
+<button class="plain hidden-link" (click)="hiddenList.showModal()">
+  Hidden words ({{ data().hidden?.length ?? 0 }})
+</button>
 <dialog #hiddenList aria-label="Hidden words">
   <div class="stack">
     <div class="row between">
@@ -105,7 +103,10 @@
         <app-icon name="close" />
       </button>
     </div>
-    <p>Hidden only from mixed Free practice. Collections and scheduled reviews stay unchanged.</p>
+    <p>
+      Hidden words only appear in collections. Restore a word to resume its review schedule and
+      include it in mixed practice and weakness training.
+    </p>
     @for (id of data().hidden; track id) {
       <div class="row between">
         <div>
@@ -187,9 +188,16 @@
       </p>
       <button class="primary" (click)="picker.close()">Got it</button>
     } @else if (modal() === 'review') {
-      <p>Due words from every collection come first. Learn up to five new words a day.</p>
-      @if (data().queued.length) {
-        <p>{{ data().queued.length }} queued for the next available new slots.</p>
+      <p>
+        Due words come first. Add to Review prioritizes a word for a new slot after a ten-minute
+        wait. Previously practiced words come next, then unseen words.
+      </p>
+      <p>
+        {{ plan().scheduledCount }} scheduled · {{ plan().used }} introduced today · Daily limit
+        {{ plan().dailyLimit }}
+      </p>
+      @if (plan().queued.length) {
+        <p>{{ plan().queued.length }} queued for the next available new slots.</p>
       }
       @if (plan().ids.length) {
         <strong>{{ plan().due.length }} due now · {{ plan().fresh.length }} new available</strong>
@@ -198,7 +206,9 @@
         </button>
       } @else {
         <strong>All caught up</strong>
-        @if (!plan().left) {
+        @if (!plan().dailyLimit) {
+          <p>New words are paused in Settings.</p>
+        } @else if (!plan().left) {
           <p>More new words tomorrow. Free practice and collections are always open.</p>
         }
         @if (next()) {

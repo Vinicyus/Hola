@@ -250,6 +250,77 @@ dialog .plain {
     font-size: 1.55rem;
   }
 }
+:root.night {
+  color-scheme: dark;
+  --ink: #e5f2ed;
+  --pine: #88e0c0;
+  --paper: #182925;
+  --muted: #aec6be;
+  --line: #39524a;
+  --soft: #25453c;
+  --rust: #ffae91;
+  --shade: none;
+  --inset: var(--soft);
+  --counter: #17332c;
+  background: #0f1b19;
+  .panel,
+  dialog,
+  .daily,
+  .secondary,
+  select {
+    background: var(--paper);
+  }
+  .primary:not(.start),
+  .listen.playing,
+  .listen:hover {
+    background: var(--pine);
+    color: #103b30;
+  }
+  .primary:not(.start):hover {
+    background: #aaefd6;
+  }
+  .secondary,
+  input {
+    border-color: var(--line);
+  }
+  input:not([type='checkbox']) {
+    background: #101f1d;
+  }
+  input[type='checkbox']:checked:before {
+    background: #103b30;
+  }
+  progress {
+    background: var(--soft);
+  }
+  progress::-webkit-progress-bar {
+    background: var(--soft);
+  }
+  .eyebrow {
+    color: var(--pine);
+  }
+  .missed,
+  .warning {
+    background: #492c24;
+    color: #ffc3a5;
+  }
+  .danger {
+    background: #923e2b;
+  }
+  small.danger {
+    background: transparent;
+    color: var(--rust);
+  }
+  input::placeholder {
+    color: var(--muted);
+  }
+  .cue {
+    background: #b5cdc2;
+  }
+  .badge,
+  .tile {
+    filter: brightness(0.83);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

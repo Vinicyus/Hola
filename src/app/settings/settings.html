@@ -94,10 +94,35 @@
   </section>
   <section class="panel stack">
     <h2>Spaced repetition</h2>
-    <p>
-      Reviews use your words per round setting. Due words from all collections come first, followed
-      by up to five new words a day.
-    </p>
+    <label class="preference"
+      ><span
+        ><strong>New words per day</strong
+        ><small
+          >Choose 0–100. Set 0 to review due words only. Changes apply after the current review
+          round.</small
+        ></span
+      >
+      <input
+        #daily
+        type="number"
+        min="0"
+        [max]="maxDaily"
+        inputmode="numeric"
+        aria-label="New words per day"
+        [value]="store.settings().newPerDay"
+        (change)="changeDaily(daily)"
+        (keydown.enter)="daily.blur()"
+        [disabled]="
+          store.busy() ||
+          (store.data().session?.mode === 'review' && !!store.data().session?.current)
+        "
+    /></label>
+    @if (store.data().session?.mode === 'review' && store.data().session?.current) {
+      <small>Finish or end the paused review to change this limit.</small>
+    }
+    @if (dailyMessage()) {
+      <small role="alert" class="danger">{{ dailyMessage() }}</small>
+    }
     <p>
       Hints, reveals and mistakes schedule another try. Free practice, collections and weakness
       training leave review dates unchanged. Wait ten minutes after extra practice to review that

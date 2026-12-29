@@ -14,7 +14,16 @@
       <progress [max]="s.limit" [value]="done.length" aria-label="Answers completed"></progress>
       <div class="panel question" [class.answered]="s.feedback">
         <div class="prompt" id="prompt">
-          <div class="eyebrow">In Spanish</div>
+          @if (data().hidden?.includes(id)) {
+            <div class="small">Hidden · Collections only</div>
+          } @else if (s.mode === 'free' && !s.group) {
+            <div class="row between">
+              <div class="eyebrow">In Spanish</div>
+              <button type="button" class="plain hide" (click)="hide()">Hide word</button>
+            </div>
+          } @else {
+            <div class="eyebrow">In Spanish</div>
+          }
           <svg aria-hidden="true" class="cue" viewBox="0 0 160 96">
             <use [attr.href]="'/cues.svg#' + id" />
           </svg>
@@ -138,7 +147,7 @@
                 }
               </p>
             }
-            @if (!data().scheduled[id]) {
+            @if (!data().scheduled[id] && !data().hidden?.includes(id)) {
               @let queued = data().queued.includes(id);
               <button class="plain" [disabled]="queued" (click)="store.queue(id)">
                 <app-icon [name]="queued ? 'check' : 'plus'" />{{
@@ -159,16 +168,11 @@
         }
       </div>
       @if (skipped()) {
-        <p class="small hidden-status" role="status">“{{ skipped() }}” hidden from Free practice</p>
+        <p class="small hidden-status" role="status">
+          “{{ skipped() }}” hidden outside collections
+        </p>
       }
       <div class="row between">
-        @if (s.mode === 'free' && !s.group) {
-          @if (data().hidden?.includes(id)) {
-            <span class="small">Hidden from Free practice</span>
-          } @else {
-            <button class="plain end" (click)="hide()">Hide from Free practice</button>
-          }
-        }
         <button class="plain end" (click)="confirm.showModal()">End session</button>
       </div>
       <dialog #confirm aria-label="End session">

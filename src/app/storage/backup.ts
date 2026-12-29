@@ -1,6 +1,12 @@
 import type { DefaultScheduler } from 'ts-fsrs';
 import { cards, catalogVersion, groups, Group } from '../catalog/catalog';
-import { Progress, dailyLimit, hold, validRoundSize } from '../learning/practice';
+import {
+  Progress,
+  maxNewPerDay,
+  validDailyLimit,
+  hold,
+  validRoundSize,
+} from '../learning/practice';
 import { schedule, policyVersion } from '../learning/schedule';
 
 export const versions = { version: 1, catalog: catalogVersion, policy: policyVersion };
@@ -34,6 +40,8 @@ export function validate(p: Progress, engine: DefaultScheduler) {
         typeof p.settings.checkAccents === 'boolean' &&
         typeof p.settings.sounds === 'boolean' &&
         typeof p.settings.autoplay === 'boolean' &&
+        (p.settings.nightMode === undefined || typeof p.settings.nightMode === 'boolean') &&
+        (p.settings.newPerDay === undefined || validDailyLimit(p.settings.newPerDay)) &&
         (p.settings.roundSize === undefined || validRoundSize(p.settings.roundSize)),
     );
   }
@@ -65,7 +73,7 @@ export function validate(p: Progress, engine: DefaultScheduler) {
       const previous = scheduled[a.cardId];
       if (!previous) {
         const count = (newCounts.get(a.day) ?? 0) + 1;
-        check(count <= dailyLimit);
+        check(count <= maxNewPerDay);
         newCounts.set(a.day, count);
       }
       check(a.time >= (previous?.dueAt.getTime() ?? 0) && a.time >= (extra.get(a.cardId) ?? 0));
@@ -119,6 +127,28 @@ export function validate(p: Progress, engine: DefaultScheduler) {
             !done.some((a) => a.cardId === s.current) &&
             (s.mode === 'review' || s.extra[done.length] === s.current),
         );
+    }
+    // Older sessions may carry a preselected queue. Preserve graded cards and feedback.
+    if (s.mode === 'review' && s.current && !s.feedback && p.hidden?.includes(s.current)) {
+      return { ...p, session: done.length ? { ...s, current: null, hinted: false } : null };
+    }
+    if (s.mode !== 'review' && !s.group && p.hidden?.length) {
+      const pending = s.extra.slice(done.length).filter((id) => !p.hidden?.includes(id));
+      if (pending.length + done.length < s.extra.length) {
+        const extra = [...s.extra.slice(0, done.length), ...pending];
+        if (!extra.length) return { ...p, session: null };
+        const current = s.feedback ? s.current : (pending[0] ?? null);
+        p = {
+          ...p,
+          session: {
+            ...s,
+            extra,
+            limit: extra.length,
+            current,
+            hinted: current === s.current && s.hinted,
+          },
+        };
+      }
     }
   }
   return p;
